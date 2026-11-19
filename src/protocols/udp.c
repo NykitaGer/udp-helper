@@ -1,6 +1,8 @@
 #include "udp.h"
 #include "../utils/checksum.h"
 #include <winsock2.h>
+#include <stdio.h>
+#include <stdbool.h>
 #include <string.h>
 
 static int try_to_send_again(udp_packet* packet, udp_ack_packet* ack_packet, SOCKET sock, 
@@ -49,13 +51,15 @@ void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t por
     uint32_t checksum = compute_checksum(data, len);
     printf("checksum: %d\n", checksum);
 
-    udp_packet_info head_info;
-    head_info.about = PACKET_INFO;
-    head_info.checksum = checksum;
-    head_info.data_len = len;
-    head_info.packets_amount = len / sizeof(udp_packet) + (len > 0) * 1;
+    udp_packet p_info;
+    p_info.about = PACKET_INFO;
+    p_info.checksum = checksum;
+    p_info.data_len = len;
+    p_info.packets_amount = len / sizeof(udp_packet) + (len > 0) * 1;
+    char name[MAX_FILE_NAME] = "benjamin.txt";
+    memcpy(p_info.data, name, sizeof(packet_info));
 
-    int result = sendto(sock, (const char*)&head_info, sizeof(head_info), 0,
+    int result = sendto(sock, (const char*)&p_info, sizeof(p_info), 0,
         (struct sockaddr*)&dest_addr, sizeof(dest_addr));
     if (result == SOCKET_ERROR) {
         printf("sendto head info failed: %d\n", WSAGetLastError());
@@ -63,17 +67,30 @@ void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t por
         return;
     }
 
-    for (uint32_t i = 0; i < len; i += sizeof(udp_packet)) {
+    struct sockaddr_in from;
+    int from_len = sizeof(from);
+    udp_ack_packet ack_info;
+    result = recvfrom(sock, (char*)&ack_info, sizeof(ack_info), 0,
+        (struct sockaddr*)&from, &from_len);
+    if (result == SOCKET_ERROR) {
+        printf("recvfrom failed while getting info ack: %d\n", WSAGetLastError());
+        closesocket(sock);
+        return;
+    }
+
+    for (uint32_t i = 0; i < len; i += MAX_DATA_LEN) {
         udp_packet packet;
         packet.about = PACKET_DATA;
+        packet.sec_num = i / MAX_DATA_LEN;
 
         if (len - i < MAX_DATA_LEN) packet.data_len = len - i;
         else packet.data_len = MAX_DATA_LEN;
 
-        packet.checksum = checksum;
         GetSystemTime((SYSTEMTIME*)&packet.sent_time);
 
         memcpy(packet.data, &data[i], (size_t)packet.data_len);
+
+        packet.checksum = compute_checksum(packet.data, packet.data_len);
 
         result = sendto(sock, (const char*)&packet, sizeof(packet), 0, 
             (struct sockaddr*)&dest_addr, sizeof(dest_addr));
@@ -83,8 +100,6 @@ void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t por
             return;
         }
 
-        struct sockaddr_in from;
-        int from_len = sizeof(from);
         udp_ack_packet ack_packet;
         result = recvfrom(sock, (char*)&ack_packet, sizeof(ack_packet), 0,
             (struct sockaddr*)&from, &from_len);
@@ -99,6 +114,14 @@ void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t por
                 }
             }
             else {
+                closesocket(sock);
+                return;
+            }
+        } else if (ack_packet.message == FAILED_DATA) {
+            printf("Resending packet [%d]\n", ack_packet.sec_num);
+            result = try_to_send_again(&packet, &ack_packet, sock, &dest_addr);
+            if (result != 0) {
+                printf("retry failed\n");
                 closesocket(sock);
                 return;
             }
@@ -140,6 +163,12 @@ DWORD WINAPI udp_get_data(void* arg) {
         return -1;
     }
 
+    bool lock = false;
+    char* data;
+    int data_len = 0;
+    int packet_amount = 0;
+    char* file_fullname = malloc(256);
+
     while (TRUE) {
         udp_packet packet;
         int receive_len = recvfrom(receive_socket, (char*)&packet, sizeof(packet), 0, 
@@ -149,23 +178,58 @@ DWORD WINAPI udp_get_data(void* arg) {
             continue;
         }
 
+        udp_ack_packet ack_packet;
+
         if (packet.about == PACKET_INFO) {
-            printf("Packets amount: %d\n", packet.packets_amount);
+            if (lock) {
+                printf("Thread already has another packet\n");
+                // TODO: to create an array full of requests
+                // if a file is proceeding, then other files infos should wait, then the program
+                // should remember them
+                continue;
+            }
+            lock = true;
+            data = malloc(packet.data_len);
+            data_len = packet.data_len;
+            packet_amount = packet.packets_amount;
+            memcpy(file_fullname, (char*)packet.data, sizeof(packet_info));
+            printf("File detected: %d packets\n", packet.packets_amount);
+        } else if (packet.about == PACKET_DATA && lock) {
+            int index = packet.sec_num * sizeof(packet.data);
+            printf("[%d] %dB\n", packet.sec_num, packet.data_len);
+            memcpy(&data[index], packet.data, packet.data_len);
+        }
+        else {
+            printf("Received (%d len): %.*s\n", packet.data_len, packet.data_len, packet.data);
+        }
+        
+        memcpy(&ack_packet, &packet, sizeof(ack_packet));
+        if (packet.about == PACKET_DATA && packet.checksum != compute_checksum(packet.data, packet.data_len)) {
+            printf("Failed data %d\n", ack_packet.sec_num);
+            ack_packet.message = FAILED_DATA;
+        } else {
+            ack_packet.message = SUCCESS_DATA;
         }
 
-        printf("Received len: %d\n", packet.data_len);
-        printf("Received: %.*s\n", packet.data_len, packet.data);
-        
-        udp_ack_packet ack_packet;
-        memcpy(&ack_packet, &packet, sizeof(ack_packet));
-
-        int result = sendto(send_socket, &ack_packet, sizeof(ack_packet), 0,
+        int result = sendto(send_socket, (const char*)&ack_packet, sizeof(ack_packet), 0,
             (struct sockaddr*)&sender_addr, sender_addr_len);
         if (result == SOCKET_ERROR) {
             printf("sendto failed: %d\n", WSAGetLastError());
             continue;
         }
-    }
 
+        if (packet.about == PACKET_DATA && packet.sec_num + 1 == packet_amount) {
+            printf("All packets were collected (%d)\n", packet_amount);
+
+            FILE* file;
+            file = fopen(file_fullname, "wb");
+            printf("Data len: %d\n", data_len);
+            size_t bytes_written = fwrite(data, 1, data_len, file);
+            printf("Bytes written: %zu\n", bytes_written);
+            fclose(file);
+            lock = false;
+        }
+    }
+    
     closesocket(receive_socket);
 }
