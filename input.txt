@@ -1,0 +1,127 @@
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.
+
+Parameters:
+
+stream: Pointer to the file where the output will be written.
+format: Format string containing text and format specifiers.
+... : Additional values to be written to the file.
+Return Value:
+
+Returns the number of characters written on success.
+Returns a negative value if an error occurs.
+Advantages
+fprintf() is widely used for writing formatted output to files in C programs.
+
+It writes formatted data directly to a file instead of displaying it on the console.
+It supports format specifiers such as %d, %f, %c, and %s for formatted output.
+It is useful for creating logs, reports, configuration files, and storing program output.

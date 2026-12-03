@@ -1,44 +1,54 @@
-#include <stdio.h>
-#include <process.h>
-#include "protocols/udp.h"
+#define NOGDI
+#define NOUSER
 
-#pragma comment(lib, "Ws2_32.lib")
+#include <stdio.h>
+#include <stdlib.h>
+#include "protocols/udp.h"
+#include "utils/networking.h"
+#include "utils/file_dialog.h"
+
+#undef PlaySound
+
+#include <raylib.h>
+
+#define RAYGUI_IMPLEMENTATION
+#include <raygui.h>
 
 int main() {
-    WSADATA wsaData;
-    if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
-        printf("WSAStartup failed\n");
-        return 1;
-    }
-
     uint16_t port = DEFAULT_PORT;
-    HANDLE thread = (HANDLE)_beginthreadex(NULL, 0, udp_get_data, &port, 0, NULL);
-    if (thread == NULL) {
-        printf("Failed to create thread\n");
+    Networking* networking = networking_start(port);
+    if (networking == NULL) {
         return 1;
     }
 
-    WaitForSingleObject(thread, 500);
+    InitWindow(800, 600, "Test");
+    SetTargetFPS(60);
+    GuiSetStyle(DEFAULT, TEXT_SIZE, 16);
 
-    FILE* file;
-    file = fopen("input.txt", "rb");
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+        ClearBackground(GetColor(GuiGetStyle(DEFAULT, BACKGROUND_COLOR)));
 
-    fseek(file, 0, SEEK_END);
-    size_t file_size = ftell(file);
-    printf("File size: %zu\n", file_size);
-    rewind(file);
-    
-    char* data = malloc(file_size + 1);
-    size_t bytes_read = fread(data, 1, file_size, file);
-    data[bytes_read] = '\0';
+        int file_button = GuiButton((Rectangle){24, 76, 160, 40}, "#182# Choose File");
 
-    fclose(file);
-    udp_send_data(data, bytes_read, inet_addr("127.0.0.1"), port);
-    
-    WaitForSingleObject(thread, INFINITE);
+        if (file_button) {
+            char file_name[MAX_PATH] = { 0 };
+            int max_file_size = sizeof(file_name);
+            void* hwnd = NULL;
+            if (open_file_dialog(file_name, &max_file_size, hwnd)) {
+                char* data = NULL;
+                size_t file_size = 0;
+                if (read_file(file_name, &data, &file_size)) {
+                    udp_send_data(data, file_size, inet_addr("127.0.0.1"), port);
+                    free(data);
+                }
+            }
+        }
+        EndDrawing();
+    }
 
-    CloseHandle(thread);
-    WSACleanup();
+    CloseWindow();
+    networking_stop(networking);
 
     return 0;
 }

@@ -33,6 +33,12 @@ static int try_to_send_again(udp_packet* packet, udp_ack_packet* ack_packet, SOC
 }
 
 void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t port) {
+    size_t packet_count = data_len / MAX_DATA_LEN + (data_len % MAX_DATA_LEN != 0);
+    if ((data == NULL && data_len != 0) || packet_count > UINT16_MAX) {
+        fprintf(stderr, "File is invalid or too large to send over UDP\n");
+        return;
+    }
+
     SOCKET sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (sock == INVALID_SOCKET) {
         printf("Invalid recv socket: %d\n", WSAGetLastError());
@@ -51,13 +57,13 @@ void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t por
     uint32_t checksum = compute_checksum(data, len);
     printf("checksum: %d\n", checksum);
 
-    udp_packet p_info;
+    udp_packet p_info = { 0 };
     p_info.about = PACKET_INFO;
     p_info.checksum = checksum;
     p_info.data_len = len;
-    p_info.packets_amount = len / sizeof(udp_packet) + (len > 0) * 1;
+    p_info.packets_amount = (uint16_t)packet_count;
     char name[MAX_FILE_NAME] = "benjamin.txt";
-    memcpy(p_info.data, name, sizeof(packet_info));
+    memcpy(p_info.data, name, sizeof(name));
 
     int result = sendto(sock, (const char*)&p_info, sizeof(p_info), 0,
         (struct sockaddr*)&dest_addr, sizeof(dest_addr));
@@ -79,7 +85,7 @@ void udp_send_data(char* data, size_t data_len, uint32_t s_address, uint16_t por
     }
 
     for (uint32_t i = 0; i < len; i += MAX_DATA_LEN) {
-        udp_packet packet;
+        udp_packet packet = { 0 };
         packet.about = PACKET_DATA;
         packet.sec_num = i / MAX_DATA_LEN;
 
